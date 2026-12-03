@@ -2,12 +2,12 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 压缩包 | `dist/qihang-nav-1.2.1.zip` |
-| 生成日期 | 2026-11-17 |
-| 扩展版本 | 1.2.1（Manifest V3） |
+| 压缩包 | `dist/qihang-nav-1.2.2.zip` |
+| 生成日期 | 2026-12-03 |
+| 扩展版本 | 1.2.2（Manifest V3） |
 | 包内根目录 | 扩展源码根目录（解压后可直接「加载已解压的扩展程序」） |
 | 包内文件数 | 67（仅为文件，不含目录项） |
-| 包大小 | 约 419 KB（本地打包实测） |
+| 包大小 | 约 428 KiB（本地打包实测） |
 | 开源协议 | MIT（`LICENSE`，随包分发） |
 
 包内路径与工程路径**一一对应**（下表中的「工程路径」以工程根 `浏览器插件/` 为基准），因为打包时不带顶层文件夹。
@@ -17,20 +17,20 @@
 | 包内路径 | 工程路径 | 作用 | 大小 |
 | --- | --- | --- | --- |
 | `manifest.json` | `manifest.json` | MV3 清单：接管新标签页、权限、后台脚本 | 0.9 KB |
-| `README.md` | `README.md` | 面向使用者的说明：功能、安装、操作流程、FAQ | 18.1 KB |
-| `LICENSE` | `LICENSE` | MIT 开源协议全文（分发时必须保留） | 1.0 KB |
-| `src/newtab.html` | `src/newtab.html` | 页面骨架 + CSS/JS 加载顺序（唯一入口） | 20.6 KB |
+| `README.md` | `README.md` | 面向使用者的说明：功能、安装、操作流程、FAQ | 18.4 KB |
+| `LICENSE` | `LICENSE` | MIT 开源协议全文（分发时必须保留） | 1.1 KB |
+| `src/newtab.html` | `src/newtab.html` | 页面骨架 + CSS/JS 加载顺序（唯一入口） | 21.0 KB |
 
 ## 2. 目录汇总
 
 | 包内目录 | 工程路径 | 文件数 | 大小 | 内容 |
 | --- | --- | --- | --- | --- |
 | `src/assets/` | `src/assets/` | 6 | 291.1 KB | `bg-forest.svg`、`bg-forest.webp`、`icon16/32/48/128.png` |
-| `src/css/` | `src/css/` | 14 | 58.3 KB | base / background / rail / stage / grid / menu / modal / toast / drawer / folder / widgets / ai / bookmarks / responsive |
-| `src/js/` | `src/js/` | 32 | 252.4 KB | 见下方分表 |
-| `doc/` | `doc/` | 5 | 74.4 KB | ARCHITECTURE / AI-GUIDE / PROTOCOL / BACKUP-MANIFEST / UPGRADE |
-| `server/` | `server/` | 2 | 15.9 KB | `server.js`、`README.md` |
-| `tools/` | `tools/` | 4 | 38.1 KB | `gen_assets.py`、`screenshot.js`、`smoke/cases.js`、`smoke/run.js` |
+| `src/css/` | `src/css/` | 14 | 59.7 KB | base / background / rail / stage / grid / menu / modal / toast / drawer / folder / widgets / ai / bookmarks / responsive |
+| `src/js/` | `src/js/` | 32 | 260.4 KB | 见下方分表 |
+| `doc/` | `doc/` | 5 | 77.3 KB | ARCHITECTURE / AI-GUIDE / PROTOCOL / BACKUP-MANIFEST / UPGRADE |
+| `server/` | `server/` | 2 | 16.0 KB | `server.js`、`README.md` |
+| `tools/` | `tools/` | 4 | 44.8 KB | `gen_assets.py`、`screenshot.js`、`smoke/cases.js`、`smoke/run.js` |
 
 ## 3. `src/js/` 明细
 
@@ -73,7 +73,7 @@
 ```powershell
 cd 浏览器插件
 Compress-Archive -Path manifest.json,README.md,LICENSE,src,doc,server,tools `
-  -DestinationPath dist/qihang-nav-1.2.1.zip -Force
+  -DestinationPath dist/qihang-nav-1.2.2.zip -Force
 ```
 
 > `Compress-Archive` 打包不含顶层文件夹，解压后的目录即为扩展根目录。
@@ -83,7 +83,7 @@ Compress-Archive -Path manifest.json,README.md,LICENSE,src,doc,server,tools `
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.IO.Compression
 $root = (Get-Location).Path
-$out  = Join-Path $root 'dist\qihang-nav-1.2.1.zip'
+$out  = Join-Path $root 'dist\qihang-nav-1.2.2.zip'
 if (Test-Path $out) { Remove-Item $out -Force }
 
 $files = @(Get-Item (Join-Path $root 'manifest.json'), (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE'))
@@ -107,7 +107,7 @@ $zip.Dispose()
 
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$z = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path dist\qihang-nav-1.2.1.zip).Path)
+$z = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path dist\qihang-nav-1.2.2.zip).Path)
 $z.Entries.Count                                              # 67
 @($z.Entries | Where-Object { $_.FullName -like '*\*' }).Count  # 0（无反斜杠条目）
 $z.Entries | Where-Object { $_.FullName -eq 'src/newtab.html' } # 入口必须在

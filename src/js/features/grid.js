@@ -349,7 +349,7 @@ function createTile(item, groupId, searching, index) {
       openItemMenu(e, groupId, item);
       return;
     }
-    openUrl(item.url);
+    openSiteUrl(item.url);
   });
 
   attachTileDrag(tile, item, groupId, searching);

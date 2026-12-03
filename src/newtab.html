@@ -180,8 +180,15 @@
 
       <section class="setting-block" data-section="behavior">
         <h3 data-i18n="settings.behavior">行为</h3>
+        <label class="field">
+          <span class="field-label" data-i18n="settings.siteOpenMode">网站图标打开方式</span>
+          <select id="optSiteOpenMode">
+            <option value="current" data-i18n="settings.openCurrentTab">在当前标签页打开</option>
+            <option value="tab" data-i18n="menu.openNewTab">在新标签页打开</option>
+          </select>
+        </label>
         <label class="switch-row">
-          <span data-i18n="settings.openInNewTab">在新标签页中打开链接</span>
+          <span data-i18n="settings.openInNewTab">在新标签页打开搜索结果和书签</span>
           <input type="checkbox" id="optNewTab" />
           <i class="switch"></i>
         </label>
@@ -342,7 +349,7 @@
     </div>
 
     <footer class="drawer-foot">
-      <span class="version">启航 · v1.2.1</span>
+      <span class="version">启航 · v1.2.2</span>
       <div class="spacer"></div>
       <button class="primary-btn" data-close="settingsMask" data-i18n="common.done">完成</button>
     </footer>

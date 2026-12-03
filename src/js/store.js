@@ -120,6 +120,7 @@ const DEFAULT_SETTINGS = {
   theme: 'forest',
   customBg: '',
   openInNewTab: true,
+  siteOpenMode: 'tab',
   showLabels: true,
   iconFrame: true,    // 图标是否使用统一底色 + 边框（关闭后按原始形状铺满）
   iconSize: 60,       // 图标边长 px（40 ~ 88，默认 60）
@@ -430,6 +431,10 @@ function normalizeData(raw) {
     activeGroupId: '',
     settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) }
   };
+  const siteOpenMode = data.settings?.siteOpenMode;
+  if (siteOpenMode !== 'current' && siteOpenMode !== 'tab') {
+    out.settings.siteOpenMode = out.settings.openInNewTab ? 'tab' : 'current';
+  }
 
   (Array.isArray(data.groups) ? data.groups : []).forEach((g) => {
     if (!g || typeof g !== 'object' || !g.name) return;

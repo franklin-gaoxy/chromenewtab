@@ -385,6 +385,65 @@ function runSmokeTests() {
             state.settings.expandedSections.indexOf('data') < 0
         );
 
+        /* ---------------- 网站图标打开方式 ---------------- */
+        ok('site-open-default', normalizeData({}).settings.siteOpenMode === 'tab');
+        ok(
+          'site-open-migrate',
+          normalizeData({ settings: { openInNewTab: false } }).settings.siteOpenMode === 'current'
+        );
+
+        const siteModeSelect = $('optSiteOpenMode');
+        const previousSiteMode = state.settings.siteOpenMode;
+        const previousLinkMode = state.settings.openInNewTab;
+        const previousOpenUrl = openUrl;
+        let opened;
+        const selectSiteMode = (mode) => {
+          siteModeSelect.value = mode;
+          siteModeSelect.dispatchEvent(new Event('change'));
+        };
+        const clickSiteMenu = (node, key) => {
+          node.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+          const button = Array.from($('itemMenu').querySelectorAll('button'))
+            .find((btn) => btn.textContent === i18n(key));
+          opened = null;
+          if (button) button.click();
+        };
+        try {
+          openUrl = (url, target) => { opened = { url, target }; };
+          selectSiteMode('current');
+          syncSettingsUI();
+          ok(
+            'site-open-setting',
+            siteModeSelect.value === 'current' && state.settings.openInNewTab === previousLinkMode &&
+              normalizeData(buildBackupPayload()).settings.siteOpenMode === 'current'
+          );
+
+          const siteTile = $('grid').querySelector('.tile:not(.tile-folder):not(.add)');
+          const site = findItem(siteTile.dataset.group, siteTile.dataset.id);
+          siteTile.click();
+          ok('site-open-current', opened?.url === site.url && opened.target === 'current');
+          clickSiteMenu(siteTile, 'menu.open');
+          ok('site-menu-default-open', opened?.url === site.url && opened.target === 'current');
+          clickSiteMenu(siteTile, 'menu.openNewTab');
+          ok('site-menu-new-tab', opened?.url === site.url && opened.target === 'tab');
+
+          openFolder(group.id, folder);
+          const folderSite = $('folderPanel').querySelector('.f-item:not(.f-add)');
+          clickSiteMenu(folderSite, 'menu.openNewWindow');
+          ok(
+            'folder-site-menu-new-window',
+            opened?.url === folder.items[0].url && opened.target === 'window'
+          );
+          selectSiteMode('tab');
+          folderSite.click();
+          ok('folder-site-open-tab', opened?.url === folder.items[0].url && opened.target === 'tab');
+        } finally {
+          openUrl = previousOpenUrl;
+          selectSiteMode(previousSiteMode);
+          hideMenu();
+          closeFolder();
+        }
+
         /* ---------------- 界面语言（i18n） ---------------- */
         const zhDeleted = i18n('menu.deleted');
         applyLanguage('en');

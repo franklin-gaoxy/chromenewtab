@@ -62,6 +62,8 @@
 
 .setting-block { scroll-margin-top: 12px; }
 
+#optSiteOpenMode { color-scheme: dark; }
+
 /* 设置区块折叠 */
 .setting-block > h3.collapse-head {
   display: flex;

@@ -20,7 +20,7 @@
 
 - 技术栈：原生 HTML / CSS / JavaScript（Manifest V3），**无框架、无构建、无第三方依赖**
 - 浏览器：Chrome / Edge 等 Chromium 内核浏览器（Chrome 100+）
-- 安装方式：从 [Releases](https://github.com/franklin-gaoxy/chromenewtab/releases/latest) 下载 `qihang-nav-1.2.1.zip` → 解压 → 「加载已解压的扩展程序」（见[安装](#二安装三步)）
+- 安装方式：从 [Releases](https://github.com/franklin-gaoxy/chromenewtab/releases/latest) 下载 `qihang-nav-1.2.2.zip` → 解压 → 「加载已解压的扩展程序」（见[安装](#二安装三步)）
 
 ---
 
@@ -94,9 +94,9 @@
 
 发布包只通过 **Release 资产**分发（源码仓库内不含 zip，打包由发布流程生成）：
 
-- **下载地址**：[Releases · v1.2.1](https://github.com/franklin-gaoxy/chromenewtab/releases/tag/v1.2.1) → 点 `qihang-nav-1.2.1.zip`
+- **下载地址**：[Releases · v1.2.2](https://github.com/franklin-gaoxy/chromenewtab/releases/tag/v1.2.2) → 点 `qihang-nav-1.2.2.zip`
 
-1. **下载** `qihang-nav-1.2.1.zip`
+1. **下载** `qihang-nav-1.2.2.zip`
 2. **解压**到任意**固定位置**，例如 `D:\Extensions\qihang-nav`
    - 解压后的根目录里应能直接看到 `manifest.json` 和 `src/` 文件夹
    - 请保留该文件夹，浏览器加载的是解压后的目录，而不是 zip 本身
@@ -134,7 +134,8 @@
 | --- | --- |
 | 搜索网址 | 直接在顶部输入，回车用搜索引擎搜索 |
 | 在已保存站点中查找 | 输入关键词，网格会实时筛选（跨分组） |
-| 打开站点菜单 | 右键图标：打开 / 复制链接 / 编辑 / 删除 |
+| 设置网站图标的打开方式 | 设置 → 行为 →「网站图标打开方式」，可选择当前标签页或新标签页 |
+| 临时在新标签页或新窗口打开网站 | 右键主页或文件夹内的网站图标，选「在新标签页打开」或「在新窗口打开」 |
 | 上下浏览 | 鼠标滚轮：先滚动页面 → 到边界翻页 → 再切换分组（循环） |
 | 新建分组 | 左侧分组栏底部「+」 |
 | 重命名分组 | 右键分组图标 →「重命名」 |
@@ -237,7 +238,7 @@
 # 语法检查所有脚本
 Get-ChildItem -Recurse src\js -Filter *.js | ForEach-Object { node --check $_.FullName }
 
-# 页面冒烟（42 项：文件夹、命名、面板、过滤、备份、同步、书签互转、侧边栏收起、设置折叠、定时备份；退出码非 0 即失败）
+# 页面冒烟（退出码非 0 即失败）
 node tools/smoke/run.js
 
 # 重新生成 README 效果图（输出到 doc/images/，需要联网取站点图标）
@@ -251,11 +252,11 @@ node tools/screenshot.js
 ```powershell
 # 1) 先把版本号改到 manifest.json（页脚、README 等一并同步）
 # 2) 打标签并推送，CI 自动打包上传到 Release 页面
-git tag -a v1.2.1 -m "qihang-nav v1.2.1"
-git push origin v1.2.1
+git tag -a v1.2.2 -m "qihang-nav v1.2.2"
+git push origin v1.2.2
 ```
 
-- 推送 `v*` 标签 → 创建/更新 `v1.2.1` Release，资产 `qihang-nav-1.2.1.zip`
+- 推送 `v*` 标签 → 创建/更新 `v1.2.2` Release，资产 `qihang-nav-1.2.2.zip`
 - 推送 `main` / `develop` → 更新 `main-latest` / `develop-latest` 的分支快照包（`qihang-nav-main.zip` / `qihang-nav-develop.zip`）
 - CI 会校验标签与 `manifest.json` 版本是否一致，不一致直接失败
 
@@ -263,7 +264,7 @@ git push origin v1.2.1
 
 ```powershell
 Compress-Archive -Path manifest.json,README.md,LICENSE,src,doc,server,tools `
-  -DestinationPath dist/qihang-nav-1.2.1.zip -Force
+  -DestinationPath dist/qihang-nav-1.2.2.zip -Force
 ```
 
 > 打包不含顶层文件夹：解压后的目录即扩展根目录（含 `manifest.json` 与 `src/`）。

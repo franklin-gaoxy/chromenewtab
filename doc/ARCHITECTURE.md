@@ -53,7 +53,7 @@
       │  ├─ icons.js          内联 SVG 常量 ICONS
       │  ├─ utils.js          $、toast、copyText、openUrl、downloadBlob
       │  ├─ state.js          全局可变状态：state / syncState / ui / dragState / editing
-      │  ├─ data.js           groupById、currentGroup、totalItems、save（防抖持久化）
+      │  ├─ data.js           groupById、currentGroup、totalItems、save（防抖持久化）、saveNow（立即持久化）
       │  ├─ media.js          本地图片读取与压缩（背景 / 图标）
       │  └─ icon-cache.js     站点图标本地缓存（IndexedDB：读写 / 预热 / objectURL）
       ├─ features/
@@ -114,7 +114,8 @@ state = {
     cat: 'web',            // web | images | news | videos | maps
     theme: 'forest',       // 预设 key 或 'custom'
     customBg: '',          // 自定义背景（URL 或 dataURL）
-    openInNewTab: true,
+    openInNewTab: true,     // 搜索结果和书签是否在新标签页打开
+    siteOpenMode: 'tab',    // 网站图标打开方式：current | tab，旧数据沿用 openInNewTab
     showLabels: true,
     iconFrame: true,       // 图标是否使用统一底色 + 边框（false = 按原始形状铺满）
     iconSize: 60,          // 图标边长 px 40~88（默认 60，写进 body 的 --tile-icon-* 变量）
@@ -236,7 +237,7 @@ aiData = {
 - 渲染：`renderGrid()` 按 `item.kind` 分派，文件夹走 `createFolderTile()` → `fillFolderPreview()` 画 2×2 预览（超过 4 个时第 4 格显示 `+n`）。
 - 面板：点击文件夹 → `openFolder(groupId, folder)` → `$('folderMask')`（flex 居中）+ `$('folderPanel')`（`css/folder.css`：深色不透明 `#18211d`、固定 `height: min(70vh, 480px)`、宽度 `--folder-cols * 112px - 8px`）。`renderGrid()` 结尾调用 `refreshOpenFolder()` 同步数据变化。关闭走 `closeFolder()`（遮罩 / X / `Esc`）。
 - 列数与过滤：`folderColumns()` = `perRow()`（窗口过窄时按 96px 最小列宽收缩），结果写进 `--folder-cols`；面板内的 `.folder-filter-input` 输入时走 `refreshFolderGrid()` 只重建网格（输入框不失焦），`folderHit()` 做「连续包含 → 按字符顺序」模糊匹配，无结果时显示 `.folder-empty-tip`。
-- 管理：`openFolderMenu()`（打开 / 重命名 / 解散 / 删除）、`openFolderItemMenu()`（打开 / 复制 / 编辑 / 移出 / 删除）；`dissolveFolder()` 把站点按原顺序放回分组。
+- 管理：`openFolderMenu()`（打开 / 重命名 / 解散 / 删除）、`openFolderItemMenu()`（打开 / 在新标签页打开 / 在新窗口打开 / 复制 / 编辑 / 移出 / 删除）；`dissolveFolder()` 把站点按原顺序放回分组。
 - 定位工具：`findItemEntry()`（data.js，会进一层文件夹）、`collectGroupUrls()`（含文件夹内网址）、`groupOfFolder()` / `findFolder()`（folder.js）。
 - 数据约束：文件夹里只能是网站（`normalizeItem()` 丢弃嵌套文件夹与组件），因此不存在多层结构。
 - 命名：新建默认叫「文件夹」，同分组内重名时自动加序号（`uniqueFolderTitle()` → 文件夹 / 文件夹 2 / 文件夹 3）。
@@ -255,6 +256,7 @@ aiData = {
 - 失败处理：非手动触发只更新 `#autoBackupStatus` 文本，不打扰；手动触发额外 `toast()`。权限失效时提示点「重新授权目录」（`autoBackupPickDir()` 重新走 `showDirectoryPicker`）。
 
 ### 3.10 站点图标
+- 打开方式：设置 → 行为 → 网站图标打开方式。主页磁贴和文件夹内的站点点击后走 `openSiteUrl()`，按 `settings.siteOpenMode` 在当前标签页或新标签页打开。两处站点右键菜单共用 `siteOpenMenuItems()`，其中「打开」遵循设置，「在新标签页打开」与「在新窗口打开」只覆盖本次操作。扩展内的新窗口由 `chrome.windows.create()` 创建。
 - 本地缓存（`settings.iconCache`，默认开启）：`core/icon-cache.js` 用 IndexedDB（库 `qihang-icon-cache`，store `icons`）按**域名**存图标 Blob。渲染时 `iconCacheLoad()` 每次都真的读一次本地（不保留「已读站点」这类内存缓存，页面内存里只有 Blob 的 objectURL 复用，避免反复创建地址）；命中直接用 `blob:` 地址，未命中回退 `faviconUrl()` 并顺手 `iconCacheWarm()` 写回。写入来源只有浏览器本地图标 `_favicon`（扩展同源，不需要站点权限）与「优先网络」探测到的地址；`fetch` 失败 / 超时（6s）/ 非 `image/*` / 超过 512KB 一律静默跳过，因此**不会出现任何授权弹窗**。
 - 优先网络（`settings.iconCacheNetFirst`，默认关闭，仅缓存开启时可用）：先本地兜底上屏，再对**本次会话未探测过**的站点调一次 `resolveIcon()`（与「自动获取」共用 `iconAutoTried` 标记）；成功显示网络图并 `iconCacheWarm(url, src, true)` 覆盖缓存，失败或超时保持本地缓存。两个开关切换时都会 `iconAutoTried.clear()` + `renderAll()`；打开缓存开关时额外调用 `iconCachePrefetch()`（串行补齐分组与文件夹内未缓存的站点）。
 - 缓存关闭时完全走下面的固定地址路径，读写都停；已缓存的 Blob 不删除，只是不再读取，切换开关也不会让已显示的图标消失。
@@ -333,6 +335,7 @@ registerWidgetMeta('weather', {
 
 ### 4.3 新增右键菜单项
 `src/js/features/menu.js` 的 `openCanvasMenu()`（空白处）或 `openItemMenu()` / `openGroupMenu()`。
+站点菜单中共有的打开操作由 `siteOpenMenuItems()` 提供，主页和文件夹内的站点菜单都调用它。
 
 ### 4.4 新增全局快捷键
 `src/js/main.js` 的 `bindGlobalShortcuts()`。
@@ -422,7 +425,7 @@ registerWidgetMeta('weather', {
 - 事件绑定统一放在各模块的 `bindXxxEvents()`，由 `main.js` 的 `bindEvents()` 汇总调用。
 - DOM 文本一律用 `textContent` 或 `esc()`，避免把用户数据拼进 `innerHTML`。
 - 文案与注释使用中文，缩进 2 空格，字符串优先单引号。
-- 持久化统一走 `store`（扩展用 `chrome.storage.local`，非扩展回退 `localStorage`）；写数据用防抖 `save()` / `saveAiData()`，需要立即落盘时用 `saveAiDataNow()`。
+- 持久化统一走 `store`（扩展用 `chrome.storage.local`，非扩展回退 `localStorage`）；写数据用防抖 `save()` / `saveAiData()`，需要立即落盘时用 `saveNow()` / `saveAiDataNow()`。
 
 ---
 
@@ -434,13 +437,13 @@ Get-ChildItem -Recurse src\js -Filter *.js | ForEach-Object { node --check $_.Fu
 
 # 2) IDE 诊断（在编辑器里对 src 执行 read_lints）
 
-# 3) 冒烟测试（页面内用例，67 项，退出码非 0 即失败）
+# 3) 冒烟测试（退出码非 0 即失败）
 node tools/smoke/run.js
 ```
 
 `tools/smoke/run.js` 会读 `src/newtab.html`，把 `tools/smoke/cases.js` 内联成 `src/__smoke.html`，用无头 Chrome/Edge 跑一遍并解析 `document.title`，最后删除临时文件（浏览器路径可用环境变量 `CHROME_PATH` 指定）。
 
-**新增用例**：只改 `tools/smoke/cases.js`，在对应分组里追加 `ok('名字', 断言, 失败细节)`；用例只能调用页面已有的全局函数。覆盖范围：文件夹合并 / 磁贴 / 面板（尺寸、列数、居中、滚轮不穿透、过滤）、备份往返、一层约束、同步字段白名单与合并、书签 HTML 层级、书签双向同步（内部伪造 `chrome.bookmarks`，不需要真扩展环境）、设置区块折叠、界面语言（切换生效 / DOM 填充 / 缺键回退）、图标节点复用与高清图标开关（默认关闭 / 关闭不写数据 / 开启不报错）、图标候选数量与「输入网址不拉图 / 不覆盖已选图标 / 已选文字图标仍拉候选」、图标本地缓存开关默认值与二级开关联动、备份载荷含组件配置元数据且不含会话（67 项）、定时备份到期判断（到点 / 当天只补一次 / 未到点 / 未启用）。
+**新增用例**：只改 `tools/smoke/cases.js`，在对应分组里追加 `ok('名字', 断言, 失败细节)`；用例只能调用页面已有的全局函数。覆盖范围：文件夹合并 / 磁贴 / 面板（尺寸、列数、居中、滚轮不穿透、过滤）、备份往返、一层约束、同步字段白名单与合并、书签 HTML 层级、书签双向同步（内部伪造 `chrome.bookmarks`，不需要真扩展环境）、设置区块折叠、网站图标打开方式（默认值、旧设置兼容、设置回显和菜单覆盖）、界面语言（切换生效 / DOM 填充 / 缺键回退）、图标节点复用与高清图标开关（默认关闭 / 关闭不写数据 / 开启不报错）、图标候选数量与「输入网址不拉图 / 不覆盖已选图标 / 已选文字图标仍拉候选」、图标本地缓存开关默认值与二级开关联动、备份载荷含组件配置元数据且不含会话、定时备份到期判断（到点 / 当天只补一次 / 未到点 / 未启用）。
 
 ---
 

@@ -50,11 +50,14 @@ function collectGroupUrls(group) {
 
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    store.set(STORE_KEY, {
-      groups: state.groups,
-      activeGroupId: state.activeGroupId,
-      settings: state.settings
-    });
-  }, 160);
+  saveTimer = setTimeout(saveNow, 160);
+}
+
+function saveNow() {
+  clearTimeout(saveTimer);
+  return store.set(STORE_KEY, {
+    groups: state.groups,
+    activeGroupId: state.activeGroupId,
+    settings: state.settings
+  });
 }

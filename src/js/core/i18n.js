@@ -70,6 +70,7 @@ const I18N = {
     /* 站点菜单 */
     'menu.open': '打开',
     'menu.openNewTab': '在新标签页打开',
+    'menu.openNewWindow': '在新窗口打开',
     'menu.copyUrl': '复制链接',
     'menu.edit': '编辑',
     'menu.moveTo': '移动到分组',
@@ -159,7 +160,9 @@ const I18N = {
 
     /* 设置：行为 */
     'settings.behavior': '行为',
-    'settings.openInNewTab': '在新标签页中打开链接',
+    'settings.siteOpenMode': '网站图标打开方式',
+    'settings.openCurrentTab': '在当前标签页打开',
+    'settings.openInNewTab': '在新标签页打开搜索结果和书签',
     'settings.showLabels': '图标下方显示名称',
     'settings.iconFrame': '图标使用统一底色与边框',
     'settings.iconFrameTip': '关闭后图标按原始形状铺满，不再有统一底板、边框和投影，接近站点自身的 logo 效果。',
@@ -482,6 +485,7 @@ const I18N = {
 
     'menu.open': 'Open',
     'menu.openNewTab': 'Open in new tab',
+    'menu.openNewWindow': 'Open in new window',
     'menu.copyUrl': 'Copy link',
     'menu.edit': 'Edit',
     'menu.moveTo': 'Move to group',
@@ -566,7 +570,9 @@ const I18N = {
     'settings.bgApplyFailed': 'Could not read this image',
 
     'settings.behavior': 'Behavior',
-    'settings.openInNewTab': 'Open links in a new tab',
+    'settings.siteOpenMode': 'Open site icons',
+    'settings.openCurrentTab': 'Open in current tab',
+    'settings.openInNewTab': 'Open search results and bookmarks in a new tab',
     'settings.showLabels': 'Show names under icons',
     'settings.iconFrame': 'Use a unified tile for icons',
     'settings.iconFrameTip': 'When off, icons fill the tile in their original shape — no plate, border or shadow, closer to the site logo itself.',

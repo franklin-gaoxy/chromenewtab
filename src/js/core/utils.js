@@ -26,14 +26,24 @@ function copyText(text) {
   fail();
 }
 
-function openUrl(url) {
+function openSiteUrl(url, target = state.settings.siteOpenMode) {
+  openUrl(url, target);
+}
+
+function openUrl(url, target = state.settings.openInNewTab ? 'tab' : 'current') {
   const abs = normalizeUrl(url);
   if (!abs) {
     toast(i18n('common.badUrl'));
     return;
   }
-  if (state.settings.openInNewTab) window.open(abs, '_blank', 'noopener');
-  else window.location.href = abs;
+  if (target === 'window') {
+    if (globalThis.chrome?.windows?.create) chrome.windows.create({ url: abs, type: 'normal' });
+    else window.open(abs, '_blank', 'noopener,popup');
+  } else if (target === 'tab') {
+    window.open(abs, '_blank', 'noopener');
+  } else {
+    window.location.href = abs;
+  }
 }
 
 function downloadBlob(content, filename, mime) {

@@ -59,9 +59,17 @@ function openCanvasMenu(event) {
   ]);
 }
 
+function siteOpenMenuItems(url) {
+  return [
+    { label: i18n('menu.open'), icon: ICONS.open, run: () => openSiteUrl(url) },
+    { label: i18n('menu.openNewTab'), icon: ICONS.open, run: () => openSiteUrl(url, 'tab') },
+    { label: i18n('menu.openNewWindow'), icon: ICONS.open, run: () => openSiteUrl(url, 'window') }
+  ];
+}
+
 function openItemMenu(event, groupId, item) {
   showMenu(event, [
-    { label: i18n('menu.open'), icon: ICONS.open, run: () => openUrl(item.url) },
+    ...siteOpenMenuItems(item.url),
     { label: i18n('menu.copyUrl'), icon: ICONS.copy, run: () => copyText(item.url) },
     { sep: true },
     { label: i18n('menu.edit'), icon: ICONS.edit, run: () => openLinkModal({ groupId, item }) },

@@ -79,6 +79,13 @@ function buildSettingsPanel() {
   });
   bgChips.appendChild(customChip);
 
+  const optSiteOpenMode = $('optSiteOpenMode');
+  optSiteOpenMode.addEventListener('change', () => {
+    state.settings.siteOpenMode = optSiteOpenMode.value;
+    // 下一次点击站点就可能离开导航页，立即保存打开方式。
+    saveNow();
+  });
+
   const optNewTab = $('optNewTab');
   const optLabels = $('optLabels');
   optNewTab.addEventListener('change', () => {
@@ -286,6 +293,7 @@ function syncSettingsUI() {
   document.querySelectorAll('#bgChips .bg-chip').forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.theme === s.theme);
   });
+  $('optSiteOpenMode').value = s.siteOpenMode;
   $('optNewTab').checked = s.openInNewTab;
   $('optLabels').checked = s.showLabels;
   $('optIconFrame').checked = s.iconFrame !== false;

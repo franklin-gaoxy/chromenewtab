@@ -317,7 +317,7 @@ function buildFolderGrid(folder) {
     cell.append(icon, name);
     cell.addEventListener('click', () => {
       closeFolder();
-      openUrl(site.url);
+      openSiteUrl(site.url);
     });
     cell.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -372,7 +372,7 @@ function openFolderItemMenu(event, folder, site) {
   const group = groupOfFolder(folder.id);
   const groupId = group ? group.id : currentGroup().id;
   showMenu(event, [
-    { label: i18n('menu.open'), icon: ICONS.open, run: () => openUrl(site.url) },
+    ...siteOpenMenuItems(site.url),
     { label: i18n('menu.copyUrl'), icon: ICONS.copy, run: () => copyText(site.url) },
     { sep: true },
     {
