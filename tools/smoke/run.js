@@ -69,7 +69,7 @@ function run() {
 
   const injected = html.replace(
     '</body>',
-    '<script>\n' + cases + '\n</script>\n<script>runSmokeTests();</script>\n</body>'
+    '<script>\n' + cases + '\n</script>\n<script>appReady.then(runSmokeTests);</script>\n</body>'
   );
   fs.writeFileSync(TEMP, injected, 'utf8');
 

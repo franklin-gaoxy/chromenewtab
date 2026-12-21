@@ -105,7 +105,7 @@ async function loadAiData() {
   if (aiData) return aiData;
   let raw = null;
   try {
-    raw = await store.get(AI_STORE_KEY);
+    raw = await store.get(profileKey(AI_STORE_KEY));
   } catch (e) {
     raw = null;
   }
@@ -116,15 +116,14 @@ async function loadAiData() {
 function saveAiData() {
   if (!aiData) return;
   clearTimeout(aiSaveTimer);
-  aiSaveTimer = setTimeout(() => {
-    store.set(AI_STORE_KEY, aiData);
-  }, 180);
+  aiSaveTimer = setTimeout(saveAiDataNow, 180);
 }
 
 function saveAiDataNow() {
   if (!aiData) return;
   clearTimeout(aiSaveTimer);
-  store.set(AI_STORE_KEY, aiData);
+  aiSaveTimer = 0;
+  return store.set(profileKey(AI_STORE_KEY), aiData);
 }
 
 function aiActiveModel() {

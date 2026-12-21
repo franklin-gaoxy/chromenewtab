@@ -2,7 +2,7 @@
 
 **一个浏览器新标签页（Tab 页）插件**：把 Chrome / Edge 的默认新标签页换成你自己的导航页——常用网站按分组收纳、点开即达，同时自带搜索、时钟、AI 助手和浏览器书签侧边栏。
 
-打开新标签页就能看到：居中的搜索框、图标网格、左侧分组栏、右侧书签抽屉。没有广告、不需要登录、数据只存在本机。
+打开新标签页就能看到居中的搜索框、图标网格、左侧分组栏和右侧书签抽屉。无需登录即可使用，默认保存在本机。可选用自建服务器同步导航。
 
 ![主页：分组图标网格与搜索框](doc/images/home.png)
 
@@ -20,7 +20,7 @@
 
 - 技术栈：原生 HTML / CSS / JavaScript（Manifest V3），**无框架、无构建、无第三方依赖**
 - 浏览器：Chrome / Edge 等 Chromium 内核浏览器（Chrome 100+）
-- 安装方式：从 [Releases](https://github.com/franklin-gaoxy/chromenewtab/releases/latest) 下载 `qihang-nav-1.2.2.zip` → 解压 → 「加载已解压的扩展程序」（见[安装](#二安装三步)）
+- 安装方式：从 [Releases](https://github.com/franklin-gaoxy/chromenewtab/releases/latest) 下载 `qihang-nav-1.3.0.zip` → 解压 → 「加载已解压的扩展程序」（见[安装](#二安装三步)）
 
 ---
 
@@ -86,7 +86,23 @@
 - **备份与恢复**：导出 / 导入 JSON（含分组、站点、设置）
 - **定时备份**：每天指定时间自动全量备份一次；保存位置可选「下载目录/qihang-backup」或自选文件夹，两种位置都会按保留天数自动清理过期备份。打开新标签页时才检查，错过当天的会在下次打开时补做
 - **导出浏览器书签**：生成 Netscape 书签 HTML，可导入 Chrome 书签管理器
-- **远程同步（可选）**：自建 QSP v1 服务端后可在多台设备间上传、下载、合并，协议见 `doc/PROTOCOL.md`，仓库内 `server/` 提供零依赖示例服务端
+- **远程同步（可选）**：自建 QSP v1 服务端后可在多台设备间上传、下载、合并，详见 [协议](doc/PROTOCOL.md) 和[服务端说明](server/README.md)。
+
+### 8. 本机多用户
+
+点左下角的用户名切换、重命名或新建用户。升级后，原有数据和登录状态保留在「默认用户」。新用户只有一个空白首页。切换会刷新已打开的导航页，下一次打开时仍使用上次选中的用户。
+
+**在另一台电脑上恢复导航，同时保留原有内容**
+
+1. 点左下角「新建用户」，输入名称后点「创建并切换」。
+2. 在「设置 → 远程同步」登录之前上传时使用的远程账号。
+3. 点「从服务器恢复」，核对提示中的本机用户名和远程账号。切回原用户即可查看原来的导航。
+
+每位本机用户独立保存导航、外观、AI 配置和对话、图标缓存、同步登录及备份设置。跨设备同步按远程账号区分，只传导航快照。本机用户名不参与匹配。请给不同用户使用不同的远程账号，同一浏览器中已登录的账号不能同时绑定另一位用户。
+
+定时备份只在当前用户打开导航页时执行。删除用户需先切到其他用户，再点要删除的用户旁的垃圾桶。删除仅清理本机数据，保留远程数据和已导出的文件。
+
+用户切换无需密码。浏览器原生书签、下载记录和扩展权限由浏览器共享。需要防止其他人访问本机数据时，请使用独立的浏览器或系统账户。
 
 ---
 
@@ -94,9 +110,9 @@
 
 发布包只通过 **Release 资产**分发（源码仓库内不含 zip，打包由发布流程生成）：
 
-- **下载地址**：[Releases · v1.2.2](https://github.com/franklin-gaoxy/chromenewtab/releases/tag/v1.2.2) → 点 `qihang-nav-1.2.2.zip`
+- **下载地址**：[Releases · v1.3.0](https://github.com/franklin-gaoxy/chromenewtab/releases/tag/v1.3.0) → 点 `qihang-nav-1.3.0.zip`
 
-1. **下载** `qihang-nav-1.2.2.zip`
+1. **下载** `qihang-nav-1.3.0.zip`
 2. **解压**到任意**固定位置**，例如 `D:\Extensions\qihang-nav`
    - 解压后的根目录里应能直接看到 `manifest.json` 和 `src/` 文件夹
    - 请保留该文件夹，浏览器加载的是解压后的目录，而不是 zip 本身
@@ -202,7 +218,7 @@
 | `downloads` | 定时备份写入默认下载目录（`下载/qihang-backup/`）、清理过期备份、打开下载目录 |
 | `optional_host_permissions` | AI 请求外部接口时临时申请该域名权限 |
 
-扩展不收集任何数据：导航数据只存在本机；AI 请求直接发往你自己配置的接口；远程同步只发送到你自己的服务器。
+导航数据默认保存在本机。AI 请求直接发往你自己配置的接口，远程同步只发送到你指定的服务器。
 
 ---
 
@@ -221,7 +237,7 @@
 │  ├─ UPGRADE.md          版本升级与数据保留方案
 │  └─ images/             README 效果图（由 tools/screenshot.js 生成）
 ├─ .github/workflows/     CI：打标签或推送分支时自动打包发布
-├─ server/                QSP v1 示例服务端（Node，零依赖）
+├─ server/                QSP v1 服务端（Go 或 Node.js）
 ├─ tools/
 │  ├─ gen_assets.py       生成图标与矢量背景
 │  └─ screenshot.js       生成 README 效果图
@@ -252,33 +268,33 @@ node tools/screenshot.js
 ```powershell
 # 1) 先把版本号改到 manifest.json（页脚、README 等一并同步）
 # 2) 打标签并推送，CI 自动打包上传到 Release 页面
-git tag -a v1.2.2 -m "qihang-nav v1.2.2"
-git push origin v1.2.2
+git tag -a v1.3.0 -m "qihang-nav v1.3.0"
+git push origin v1.3.0
 ```
 
-- 推送 `v*` 标签 → 创建/更新 `v1.2.2` Release，资产 `qihang-nav-1.2.2.zip`
+- 推送 `v*` 标签 → 创建/更新 `v1.3.0` Release，资产 `qihang-nav-1.3.0.zip`
 - 推送 `main` / `develop` → 更新 `main-latest` / `develop-latest` 的分支快照包（`qihang-nav-main.zip` / `qihang-nav-develop.zip`）
 - CI 会校验标签与 `manifest.json` 版本是否一致，不一致直接失败
 
 本地手工打包（备用）：
 
 ```powershell
-Compress-Archive -Path manifest.json,README.md,LICENSE,src,doc,server,tools `
-  -DestinationPath dist/qihang-nav-1.2.2.zip -Force
+New-Item -ItemType Directory -Force dist | Out-Null
+git archive --format=zip --output=dist/qihang-nav-1.3.0.zip HEAD -- manifest.json README.md LICENSE src ':(glob)doc/*.md' ':(glob)server/*.go' server/go.mod server/go.sum server/server.js server/README.md tools
 ```
 
 > 打包不含顶层文件夹：解压后的目录即扩展根目录（含 `manifest.json` 与 `src/`）。
 > 生成的 zip 已被 `.gitignore` 忽略，**只作为 GitHub Release 资产上传，不提交到源码仓库**。
-> 跨平台分发请用 [`doc/BACKUP-MANIFEST.md`](doc/BACKUP-MANIFEST.md) 第 6 节的写法（条目名用 `/`）；Windows PowerShell 5.1 的 `Compress-Archive` 会写成 `\`。
+> 本地命令只打包已提交的文件。打包与核对方法见 [发布包清单](doc/BACKUP-MANIFEST.md) 第 6 节。
 
 升级到新版本（不丢数据）：见 [`doc/UPGRADE.md`](doc/UPGRADE.md) —— 核心是**保持扩展目录不变、覆盖文件后点「重新加载」**，不要「移除」扩展。
 
-示例服务端（可选，用于远程同步）：
+远程同步可选用 Go 1.26+ 或 Node.js 18+，详见[服务端说明](server/README.md)。
 
 ```powershell
 cd server
-node server.js
-# 默认监听 http://localhost:8787
+go run .
+# 默认监听 http://127.0.0.1:8787
 ```
 
 ---

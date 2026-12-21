@@ -40,6 +40,29 @@
   </button>
 </aside>
 
+<!-- 本机用户 -->
+<div class="profiles" id="profiles">
+  <button id="profileButton" class="profile-toggle" aria-expanded="false" aria-controls="profilePanel">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+      <circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 6 0 0 1 14 0v1" stroke-linecap="round"/>
+    </svg>
+    <span id="profileLabel"></span>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <section id="profilePanel" class="profile-panel" hidden>
+    <header data-i18n="profile.title"></header>
+    <div id="profileList"></div>
+    <button id="profileAdd" class="profile-add" data-i18n="profile.add"></button>
+    <form id="profileForm" hidden autocomplete="off">
+      <input id="profileName" maxlength="24" required data-i18n-ph="profile.name" data-i18n-aria="profile.name" />
+      <div>
+        <button type="button" class="mini-btn" id="profileCancel" data-i18n="common.cancel"></button>
+        <button class="mini-btn primary" id="profileSubmit"></button>
+      </div>
+    </form>
+  </section>
+</div>
+
 <!-- 主区域 -->
 <main class="stage">
   <nav class="engines" id="engines" data-i18n-aria="search.cats" aria-label="搜索分类"></nav>
@@ -258,6 +281,7 @@
 
       <section class="setting-block" data-section="sync">
         <h3 data-i18n="settings.sync">远程同步</h3>
+        <p class="tip" id="syncProfile"></p>
 
         <div id="syncGuest">
           <div class="inline-row">
@@ -349,7 +373,7 @@
     </div>
 
     <footer class="drawer-foot">
-      <span class="version">启航 · v1.2.2</span>
+      <span class="version">启航 · v1.3.0</span>
       <div class="spacer"></div>
       <button class="primary-btn" data-close="settingsMask" data-i18n="common.done">完成</button>
     </footer>
@@ -374,6 +398,7 @@
 <!-- 功能模块 -->
 <script src="js/features/preferences.js"></script>
 <script src="js/features/rail.js"></script>
+<script src="js/features/profiles.js"></script>
 <script src="js/features/search.js"></script>
 <script src="js/features/grid.js"></script>
 <script src="js/features/folder.js"></script>

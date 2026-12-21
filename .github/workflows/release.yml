@@ -15,7 +15,8 @@ permissions:
   contents: write
 
 env:
-  PACKAGE_PATHS: manifest.json README.md LICENSE src doc server tools
+  # 服务端只收录源码和说明，避免打入账号数据库或部署配置。
+  PACKAGE_PATHS: manifest.json README.md LICENSE src doc server/*.go server/go.mod server/go.sum server/server.js server/README.md tools
 
 jobs:
   # ---------------- 标签发布 ----------------

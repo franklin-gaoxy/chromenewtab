@@ -5,6 +5,7 @@
 
 function bindEvents() {
   bindRailEvents();
+  bindProfileEvents();
   bindSearchEvents();
   bindGridEvents();
   bindFolderEvents();
@@ -40,7 +41,7 @@ function bindGlobalShortcuts() {
 
       const target = e.target;
       if (target && target.closest &&
-          target.closest('.rail, .drawer-mask, .mask, .menu, .bm-panel, .bm-handle, .folder-mask')) return;
+          target.closest('.rail, .profiles, .drawer-mask, .mask, .menu, .bm-panel, .bm-handle, .folder-mask')) return;
 
       // 搜索状态下完全交给浏览器，不拦截、不切分组
       if (ui.query) return;
@@ -121,26 +122,18 @@ function bindGlobalShortcuts() {
 
 /* ---------------- 启动 ---------------- */
 async function init() {
-  let raw = null;
-  try {
-    raw = await store.get(STORE_KEY);
-  } catch (e) {
-    raw = null;
-  }
+  await initProfiles();
+  const raw = await store.get(profileKey(STORE_KEY));
 
   // 先定语言：normalizeData 里的默认文件夹名等要用当前语言
   setLang((raw && raw.settings && raw.settings.lang) || 'zh');
-  state = normalizeData(raw || defaultData());
+  state = normalizeData(raw || (pageProfileId === 'default' ? defaultData() : emptyProfileData()));
   if (!raw) {
-    store.set(STORE_KEY, {
-      groups: state.groups,
-      activeGroupId: state.activeGroupId,
-      settings: state.settings
-    });
+    await saveNow();
   }
 
   try {
-    syncState = Object.assign(syncState, (await store.get(SYNC_KEY)) || {});
+    syncState = Object.assign(syncState, (await store.get(profileKey(SYNC_KEY))) || {});
   } catch (e) {
     /* ignore */
   }
@@ -153,4 +146,8 @@ async function init() {
   initAutoBackup();
 }
 
-init();
+const appReady = init().catch((err) => {
+  toast(i18n('profile.loadFailed'));
+  console.error(err);
+  throw err;
+});

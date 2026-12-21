@@ -4,7 +4,7 @@
 > 只改实现细节、修 bug、调样式时无需更新。
 > 若本文件与代码不一致，以代码为准，并顺手修正本文件。
 
-技术栈：原生 HTML / CSS / JavaScript，**无框架、无构建、无 npm 依赖**。
+扩展技术栈：原生 HTML / CSS / JavaScript，**无框架、无构建、无 npm 依赖**。可选的远程同步服务有 Go 和 Node.js 两种实现。
 扩展入口由根目录 `manifest.json` 指向 `src/newtab.html`，页面用普通 `<script>` 按顺序加载，所有模块共享全局作用域（函数声明 + 少量 `const` 常量）。
 
 ---
@@ -21,7 +21,15 @@
 ├─ .github/workflows/         CI：推送 v* 标签发布正式版；推送 main/develop 更新分支快照包
 ├─ dist/                      本地打包产物 zip（不入版本控制，仅作 Release 资产；清单见 doc/BACKUP-MANIFEST.md）
 ├─ doc/                       文档（本文件、AI-GUIDE、协议、备份清单、升级指南）+ images/（README 效果图）
-├─ server/                    QSP v1 示例服务端（Node，无依赖）
+├─ server/                    QSP v1 同步服务端（两种实现任选其一）
+│  ├─ README.md               启动方式、数据文件与接口
+│  ├─ go.mod / go.sum         Go 模块与 scrypt 依赖
+│  ├─ main.go                 启动、HTTP 路由、跨域与响应格式
+│  ├─ auth.go                 注册、登录、限流与令牌签发
+│  ├─ store.go                JSON 存储、会话校验与同步版本控制
+│  ├─ payload.go              网站、文件夹、组件快照校验
+│  ├─ main_test.go            接口与 Node.js 账号兼容性测试
+│  └─ server.js               Node.js 示例实现（无依赖）
 ├─ tools/
 │  ├─ gen_assets.py           生成图标与矢量背景，输出到 src/assets
 │  ├─ screenshot.js           无头浏览器截取 README 效果图，输出到 doc/images
@@ -32,7 +40,7 @@
    ├─ css/
    │  ├─ base.css             变量、重置、滚动条
    │  ├─ background.css       背景图层（.bg / .bg-image / .bg-veil）
-   │  ├─ rail.css             左侧分组栏
+   │  ├─ rail.css             左侧分组栏与左下角用户切换面板
    │  ├─ stage.css            主舞台与搜索框
    │  ├─ grid.css             图标网格与磁贴（含拖拽指示线、时钟/组件磁贴基础）
    │  ├─ menu.css             右键 / 下拉菜单
@@ -59,6 +67,7 @@
       ├─ features/
       │  ├─ preferences.js    主题与布局：backgroundImageFor、applySettings、perRow、perPage、applyGridLayout（含 iconSize/labelSize 变量）
       │  ├─ rail.js           分组栏渲染、选择、重命名、新建
+      │  ├─ profiles.js       本机用户目录、存储键、创建/切换/重命名/删除、标签页联动
       │  ├─ search.js         搜索分类、引擎切换、doSearch
       │  ├─ grid.js           可见列表、分页、磁贴、拖拽排序/合并落点、renderAll
       │  ├─ folder.js         文件夹：拖拽合并、磁贴预览、固定面板、面板内过滤、重命名/解散/删除
@@ -92,6 +101,14 @@ features 内部：`bookmarks.js` 早于 `bookmark-sync.js`（后者复用前者�
 ---
 
 ## 2. 数据结构
+
+### 2.0 本机用户
+
+- `qihang-profiles-v1` 只存 `{ activeId, users: [{ id, name }] }`。没有目录时使用 `default` 并沿用全部旧存储，不复制数据。新用户以独立 ID 创建一个空分组，使用当前界面语言及默认设置。
+- 本节所列导航、同步、AI 存储键和 IndexedDB 数据库名均经 `profileKey(base, id)` 解析。默认用户沿用原名，其他用户使用 `base:id`。新增持久数据时一并检查 `eraseProfileData()`。
+- 导航页启动时固定 `pageProfileId`。切换时先保存待写入的导航与 AI 数据，再更新目录并重载页面。其他标签页监听 `chrome.storage.onChanged` 或 `storage`，重新聚焦时复核。延迟回调不能改用目录中新选中的 ID 写数据。
+- 账号、令牌、同步版本及时间按用户存储。`withProfileLock()` 串行执行目录变更和同步任务。`withSyncProfile()` 核对当前用户和登录令牌，`checkSyncOwner()` 防止本机多个用户同时登录同一远程账号。QSP v1 仍按远程账号区分导航快照，用户目录不进入同步或备份。
+- 只可删除非当前用户。删除本地存储和对应的图标缓存、备份目录句柄数据库，保留已导出文件和服务端数据。浏览器书签、权限与下载记录属于浏览器本身。
 
 ### 2.1 导航数据（`state`，存储 key `qihang-nav-v1`）
 
@@ -155,6 +172,8 @@ state = {
 
 `{ server, token, username, userId, lastSyncAt, rev }`。
 
+服务端使用 `server/data/users.json` 保存账号、会话和每个账号的最新快照。Go 与 Node.js 示例共用文件格式，同一数据目录只运行一个进程。Go 版按 `features/sync.js` 的 `buildSyncPayload()` 校验网站、组件和一层文件夹，保留载荷扩展字段。写入前在锁内检查 `baseRev`，写入和清空都会递增 `rev`。
+
 ### 2.3 AI 数据（`aiData`，存储 key `qihang-ai-v1`，独立存储）
 
 > 备份里只有**配置元数据**（`models` / `activeModelId` / `prompts` / `options`，见第 3.9 节 `widgets.ai`），`conversations` / `activeConvId` 留在本机，导入时也不覆盖本机会话。
@@ -178,7 +197,7 @@ aiData = {
 ## 3. 关键链路
 
 ### 3.1 启动
-`main.js init()` → `store.get(STORE_KEY)` → `normalizeData()` → `applySettings()` → `buildSettingsPanel()` → `renderAll()` → `bindEvents()`。
+`main.js init()` → `initProfiles()` → `store.get(profileKey(STORE_KEY))` → `normalizeData()` → 读取当前用户同步状态 → `applySettings()` → `buildSettingsPanel()` → `renderAll()` → `bindEvents()`。冒烟测试等待 `appReady` 完成后执行。
 
 ### 3.2 渲染
 `renderAll()`（grid.js）= `applySettings()` + `renderSidebar()` + `renderEngines()` + `renderSearchEngine()` + `renderGrid()`。
@@ -245,6 +264,8 @@ aiData = {
 
 ### 3.9 定时备份
 入口：设置 → 备份与恢复 → 定时备份（`auto-backup.js`）。
+
+只有当前用户检查到期。下文文件名为默认用户的格式，其他用户通过 `profileFilePrefix()` 在日期前插入稳定的用户 ID，改名后不变。两个目录模式都只清理 `autoBackupMatch()` 匹配到的本用户文件。手动导出的 JSON 与书签 HTML 同样区分用户。
 
 - 到期判断：`autoBackupDue(now)` —— 未启用直接 false；`now` 早于当天 `autoBackupTime` 返回 false；`settings.autoBackupLastRun` 已是当天则返回 false（当天最多补一次）。
 - 触发时机：`initAutoBackup()`（`main.js` 的 `init()` 末尾）先查一次，之后每 60 秒 `checkAutoBackup()` 一次，窗口 `focus` 时再查一次。**不依赖 `chrome.alarms`，页面没打开就不备份，下次打开补做。**
@@ -438,7 +459,12 @@ Get-ChildItem -Recurse src\js -Filter *.js | ForEach-Object { node --check $_.Fu
 # 2) IDE 诊断（在编辑器里对 src 执行 read_lints）
 
 # 3) 冒烟测试（退出码非 0 即失败）
+# 含新用户空白首页、存储隔离、重复远程账号拦截与备份清理范围
 node tools/smoke/run.js
+
+# 4) Go 服务端（在仓库根目录运行）
+go -C server test ./...
+go -C server vet ./...
 ```
 
 `tools/smoke/run.js` 会读 `src/newtab.html`，把 `tools/smoke/cases.js` 内联成 `src/__smoke.html`，用无头 Chrome/Edge 跑一遍并解析 `document.title`，最后删除临时文件（浏览器路径可用环境变量 `CHROME_PATH` 指定）。
@@ -471,6 +497,6 @@ node tools/smoke/run.js
 | 推送 `main` | `main-latest` | `qihang-nav-main.zip` | 每次覆盖资产并更新说明，`<branch>-latest` 标签同步移动到最新提交 |
 | 推送 `develop` | `develop-latest` | `qihang-nav-develop.zip` | 同上，并标记为 pre-release |
 
-打包范围固定为 `manifest.json README.md LICENSE src doc server tools`，排除 `dist/`、`__pycache__`、`*.pyc`、`*.log`、`.DS_Store`，条目名统一用 `/`。
+打包范围为 `manifest.json README.md LICENSE src doc tools` 和服务端白名单（`server/*.go`、`go.mod`、`go.sum`、`server.js`、`README.md`）。排除 `doc/images/`、`dist/`、`__pycache__`、`*.pyc`、`*.log`、`.DS_Store`，条目名统一用 `/`。数据库和部署配置不进入正式版或分支快照。
 
 `dist/` 不入版本控制，仅本地需要时手工打包（写法见 `doc/BACKUP-MANIFEST.md`）。升级与数据保留见 [`UPGRADE.md`](UPGRADE.md)。

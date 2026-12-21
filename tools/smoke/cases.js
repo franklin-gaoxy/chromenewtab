@@ -716,6 +716,43 @@ function runSmokeTests() {
 
         window.fetch = realFetch;
 
+        /* ---------------- 用户隔离：旧键、空白用户、账号与备份清理 ---------------- */
+        const otherId = uid('p');
+        const other = { id: otherId, name: 'smoke-user' };
+        const testIndex = { activeId: pageProfileId, users: [...profileIndex.users, other] };
+        const blank = emptyProfileData();
+        ok('profile-blank', blank.groups.length === 1 && blank.groups[0].items.length === 0 &&
+          blank.activeGroupId === blank.groups[0].id && !blank.settings.autoBackupEnabled);
+        const keys = [STORE_KEY, SYNC_KEY, AI_STORE_KEY, ICON_CACHE_DB, AUTO_BACKUP_DB_NAME];
+        ok('profile-legacy', keys.every((key) => profileKey(key, 'default') === key));
+        ok('profile-separate', keys.every((key) => profileKey(key, otherId) !== profileKey(key)));
+        $('profileButton').click();
+        ok('profile-menu', !$('profilePanel').hidden && $('profileList').querySelector('[aria-current]'));
+        $('profileAdd').click();
+        ok('profile-create-form', !$('profileForm').hidden && !$('profileName').value);
+        toggleProfilePanel(false);
+        const account = { server: 'https://example.org', username: 'Smoke', token: 'mock', userId: otherId };
+        const otherKey = profileKey(SYNC_KEY, otherId);
+        await store.set(otherKey, account);
+        try {
+          const rejected = (candidate) => checkSyncOwner(testIndex, candidate).then(() => false, () => true);
+          ok('profile-block-account', await rejected({ server: account.server + '/', username: 'smoke' }));
+          ok('profile-block-alias', await rejected({ ...account, server: 'https://other.example.org' }));
+          ok('profile-allow-account', !await rejected({ server: account.server, username: 'other' }));
+          ok('profile-no-token-export', !JSON.stringify(buildBackupPayload()).includes(otherId) &&
+            !JSON.stringify(buildSyncPayload()).includes(otherId));
+        } finally {
+          await store.del(otherKey);
+        }
+        const otherFile = profileFilePrefix('qihang-nav', otherId) + '2001-01-01.json';
+        ok('profile-backup-name', !!autoBackupMatch(autoBackupFileName(new Date())) && !autoBackupMatch(otherFile));
+        const removed = [];
+        await autoBackupCleanup({
+          values: () => [otherFile, autoBackupFileName(new Date(2001, 0, 1))].map((name) => ({ kind: 'file', name })),
+          removeEntry: (name) => removed.push(name)
+        }, 1);
+        ok('profile-backup-cleanup', removed.length === 1 && removed[0] !== otherFile);
+
         done();
       })
       .catch((err) => {

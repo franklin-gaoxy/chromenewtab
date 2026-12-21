@@ -55,7 +55,8 @@ function save() {
 
 function saveNow() {
   clearTimeout(saveTimer);
-  return store.set(STORE_KEY, {
+  saveTimer = 0;
+  return store.set(profileKey(STORE_KEY), {
     groups: state.groups,
     activeGroupId: state.activeGroupId,
     settings: state.settings

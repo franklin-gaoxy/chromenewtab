@@ -29,14 +29,17 @@ function iconCacheOpenDB() {
       reject(new Error('indexeddb-unavailable'));
       return;
     }
-    const req = indexedDB.open(ICON_CACHE_DB, 1);
+    const req = indexedDB.open(profileKey(ICON_CACHE_DB), 1);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(ICON_CACHE_STORE)) {
         db.createObjectStore(ICON_CACHE_STORE);
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error || new Error('indexeddb-open-failed'));
   });
   // 打开失败时清掉缓存的 Promise，下次调用还能再试（例如隐私模式下先失败再恢复）

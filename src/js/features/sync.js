@@ -29,14 +29,15 @@ async function ensureServerPermission(server) {
 
 async function qspRequest(pathname, options) {
   const opts = options || {};
-  const base = normalizeServer(syncState.server);
+  const account = opts.account || syncState;
+  const base = normalizeServer(account.server);
   if (!base) throw new Error(i18n('sync.noServer'));
 
   const headers = {
     'Content-Type': 'application/json',
     'X-QSP-Version': QSP_VERSION
   };
-  if (syncState.token) headers.Authorization = 'Bearer ' + syncState.token;
+  if (account.token) headers.Authorization = 'Bearer ' + account.token;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -208,14 +209,33 @@ function mergeGroups(localGroups, remoteGroups) {
   return result;
 }
 
-async function persistSync() {
-  await store.set(SYNC_KEY, {
-    server: syncState.server,
-    token: syncState.token,
-    username: syncState.username,
-    userId: syncState.userId,
-    lastSyncAt: syncState.lastSyncAt,
-    rev: syncState.rev
+async function persistSync(next = syncState) {
+  await store.set(profileKey(SYNC_KEY), next);
+  syncState = next;
+}
+
+// 同一浏览器内，远程账号一次只绑定一个本机用户。账号 ID 也能识别同一服务的不同入口。
+async function checkSyncOwner(index, account) {
+  for (const p of index.users) {
+    if (p.id === pageProfileId) continue;
+    const other = await store.get(profileKey(SYNC_KEY, p.id));
+    if (!other || !other.token) continue;
+    const sameId = account.userId && account.userId === other.userId;
+    const sameName = account.username.toLowerCase() === other.username.toLowerCase() &&
+      normalizeServer(account.server) === normalizeServer(other.server);
+    if (sameId || sameName) throw new Error(i18n('profile.bound', { name: profileName(p) }));
+  }
+}
+
+function withSyncProfile(task) {
+  return withProfileLock(async () => {
+    const index = await readProfiles();
+    const saved = await store.get(profileKey(SYNC_KEY));
+    if (pageProfileId !== index.activeId || (saved?.token || '') !== syncState.token) {
+      throw new Error(i18n('profile.stale'));
+    }
+    if (syncState.token && task !== doLogout) await checkSyncOwner(index, syncState);
+    return task(index);
   });
 }
 
@@ -234,22 +254,31 @@ async function doAuth(register) {
     return toast(e.message);
   }
 
-  syncState.server = server;
   setSyncBusy(true);
   $('syncStatus') &&
     ($('syncStatus').textContent = register ? i18n('sync.registering') : i18n('sync.loggingIn'));
 
   try {
-    const data = await qspRequest(
-      register ? '/api/v1/auth/register' : '/api/v1/auth/login',
-      { method: 'POST', body: { username, password } }
-    );
-    syncState.token = data.token;
-    syncState.userId = (data.user && data.user.id) || '';
-    syncState.username = (data.user && data.user.username) || username;
-    syncState.rev = (data.user && data.user.rev) || 0;
+    await withSyncProfile(async (index) => {
+      if (syncState.token) throw new Error(i18n('profile.stale'));
+      await checkSyncOwner(index, { server, username });
+      const data = await qspRequest(
+        register ? '/api/v1/auth/register' : '/api/v1/auth/login',
+        { method: 'POST', account: { server }, body: { username, password } }
+      );
+      const account = {
+        server, token: data.token, userId: data.user?.id || '',
+        username: data.user?.username || username, rev: data.user?.rev || 0, lastSyncAt: 0
+      };
+      try {
+        await checkSyncOwner(index, account);
+        await persistSync(account);
+      } catch (err) {
+        await qspRequest('/api/v1/auth/logout', { method: 'POST', account }).catch(() => {});
+        throw err;
+      }
+    });
     $('syncPassInput').value = '';
-    await persistSync();
     updateSyncUI();
     toast(register ? i18n('settings.syncRegisterDone') : i18n('settings.syncLoginDone'));
   } catch (err) {
@@ -268,12 +297,7 @@ async function doLogout() {
       /* 退出失败也清除本地凭证 */
     }
   }
-  syncState.token = '';
-  syncState.userId = '';
-  syncState.username = '';
-  syncState.rev = 0;
-  syncState.lastSyncAt = 0;
-  await persistSync();
+  await persistSync({ server: syncState.server, token: '', userId: '', username: '', rev: 0, lastSyncAt: 0 });
   updateSyncUI();
   toast(i18n('settings.syncLogoutDone'));
 }
@@ -296,7 +320,10 @@ async function syncUpload() {
 }
 
 async function syncDownload() {
-  if (!window.confirm(i18n('sync.downloadConfirm'))) return;
+  if (!window.confirm(i18n('sync.downloadConfirm', { name: currentProfileName(), account: syncState.username }))) {
+    updateSyncUI();
+    return;
+  }
   const remote = await qspRequest('/api/v1/sync');
   if (!remote.payload) throw new Error(i18n('sync.emptyRemote'));
   if (applySyncPayload(remote.payload)) {
@@ -342,7 +369,7 @@ async function runSync(label, task) {
   setSyncBusy(true);
   if (status) status.textContent = label;
   try {
-    await task();
+    await withSyncProfile(task);
   } catch (err) {
     if (err.code === 'CONFLICT') {
       toast(i18n('sync.conflict'));
@@ -406,8 +433,12 @@ function bindSyncEvents() {
   });
   $('syncLogin').addEventListener('click', () => doAuth(false));
   $('syncRegister').addEventListener('click', () => doAuth(true));
-  $('syncLogout').addEventListener('click', doLogout);
-  $('syncUpload').addEventListener('click', () => runSync(i18n('sync.busyUpload'), syncUpload));
+  $('syncLogout').addEventListener('click', () => runSync('', doLogout));
+  $('syncUpload').addEventListener('click', () => {
+    if (confirm(i18n('profile.upload', { name: currentProfileName(), account: syncState.username }))) {
+      runSync(i18n('sync.busyUpload'), syncUpload);
+    }
+  });
   $('syncDownload').addEventListener('click', () => runSync(i18n('sync.busyDownload'), syncDownload));
   $('syncMerge').addEventListener('click', () => runSync(i18n('sync.busyMerge'), syncMerge));
   $('syncPassInput').addEventListener('keydown', (e) => {

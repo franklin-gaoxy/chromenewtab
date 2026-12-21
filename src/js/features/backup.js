@@ -70,7 +70,7 @@ async function exportData() {
   const payload = buildBackupPayload();
   downloadBlob(
     JSON.stringify(payload, null, 2),
-    'qihang-nav-' + new Date().toISOString().slice(0, 10) + '.json',
+    profileFilePrefix('qihang-nav') + new Date().toISOString().slice(0, 10) + '.json',
     'application/json'
   );
   toast(i18n('settings.exportDone'));
@@ -149,7 +149,7 @@ function exportBookmarks() {
   }
   downloadBlob(
     html,
-    'qihang-bookmarks-' + new Date().toISOString().slice(0, 10) + '.html',
+    profileFilePrefix('qihang-bookmarks') + new Date().toISOString().slice(0, 10) + '.html',
     'text/html;charset=utf-8'
   );
   toast(i18n('settings.bookmarksExported', { folders, links }));
@@ -184,7 +184,7 @@ function bindBackupEvents() {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (!window.confirm(i18n('settings.importConfirm'))) return;
+    if (!window.confirm(i18n('settings.importConfirm', { name: currentProfileName() }))) return;
     await importData(file);
   });
 

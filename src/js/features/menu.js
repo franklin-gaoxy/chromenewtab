@@ -123,7 +123,7 @@ function bindMenuEvents() {
   document.addEventListener('contextmenu', (e) => {
     const node = e.target;
     if (node.closest('input, textarea, select, [contenteditable="true"]')) return;
-    if (node.closest('.ai-shell, #aiMask, #widgetMask')) return; // 组件内部保留原生菜单
+    if (node.closest('.ai-shell, #aiMask, #widgetMask, #profiles')) return;
     e.preventDefault();
     if (node.closest('#folderMask')) return; // 文件夹面板内部自己处理右键
 

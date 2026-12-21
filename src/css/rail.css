@@ -173,3 +173,69 @@
 .ghost-btn.danger { color: var(--danger); }
 .ghost-btn.danger:hover { background: rgba(255, 122, 122, 0.16); color: #ffb4b4; }
 
+/* 左下角用户切换 */
+.profiles { position: fixed; left: 18px; bottom: 16px; z-index: 56; }
+.profile-toggle, .profile-panel {
+  border: 1px solid var(--line);
+  backdrop-filter: blur(24px) saturate(125%);
+  box-shadow: 0 8px 24px #0002;
+}
+.profile-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--glass);
+  border-radius: 24px;
+  font-size: 13px;
+}
+.profile-toggle:hover, .profile-toggle[aria-expanded="true"] { background: var(--glass-strong); }
+.profile-toggle svg { width: 18px; height: 18px; }
+.profile-toggle svg:last-child { width: 13px; color: var(--text-dim); }
+.profile-toggle span, .profile-row button:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-toggle span { max-width: 120px; }
+.profile-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  width: min(286px, 100vw - 36px);
+  max-height: calc(100vh - 78px);
+  overflow: auto;
+  background: var(--glass-strong);
+  border-radius: 18px;
+  padding: 10px;
+  font-size: 14px;
+}
+.profile-panel header { margin: 5px 10px 9px; font-size: 12px; color: var(--text-dim); }
+#profileList { max-height: 42vh; overflow: auto; }
+.profile-row { display: flex; align-items: center; border-radius: 10px; padding-right: 4px; }
+.profile-row.current { color: var(--accent); background: #6fe0b216; }
+.profile-row:hover, .profile-add:hover { background: #ffffff12; }
+.profile-row button:first-child { flex: 1; text-align: left; padding: 11px 10px; }
+.profile-row button:first-child::before { display: inline-block; width: 22px; content: '·'; }
+.profile-row.current button:first-child::before { content: '✓'; }
+.profile-row button:not(:first-child) { display: grid; padding: 8px; color: var(--text-dim); }
+.profile-row button:not(:first-child):hover { color: white; }
+.profile-row button[data-action="delete"]:hover { color: var(--danger); }
+.profile-row svg { width: 16px; height: 16px; }
+.profile-add, #profileForm { width: 100%; margin-top: 8px; border-top: 1px solid var(--line); }
+.profile-add { padding: 11px 9px 6px; text-align: left; color: var(--accent); }
+#profileForm input {
+  width: 100%;
+  background: #0002;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 10px 0;
+  padding: 9px;
+}
+#profileForm input:focus { outline: 1px solid var(--accent); }
+#profileForm div { display: flex; gap: 8px; justify-content: flex-end; }
+@media (max-width: 620px), (max-height: 320px) {
+  .profile-toggle span, .profile-toggle svg:last-child { display: none; }
+  .profile-toggle { padding: 10px; margin-left: 6px; }
+  .profiles { bottom: 8px; }
+}
+

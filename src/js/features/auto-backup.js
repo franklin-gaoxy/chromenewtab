@@ -18,13 +18,19 @@ function autoBackupDateKey(d) {
 }
 
 function autoBackupFileName(d) {
-  return 'qihang-nav-' + autoBackupDateKey(d) + '.json';
+  return profileFilePrefix('qihang-nav') + autoBackupDateKey(d) + '.json';
+}
+
+function autoBackupMatch(name) {
+  const prefix = profileFilePrefix('qihang-nav');
+  if (!name.startsWith(prefix)) return null;
+  return /^(\d{4})-(\d{2})-(\d{2})\.json$/.exec(name.slice(prefix.length));
 }
 
 /* ---------------- 目录句柄（IndexedDB） ---------------- */
 function autoBackupOpenDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(AUTO_BACKUP_DB_NAME, 1);
+    const req = indexedDB.open(profileKey(AUTO_BACKUP_DB_NAME), 1);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(AUTO_BACKUP_DB_STORE)) {
@@ -94,7 +100,7 @@ async function autoBackupCleanup(handle, keepDays) {
   const now = Date.now();
   for await (const entry of handle.values()) {
     if (!entry || entry.kind !== 'file') continue;
-    const m = /^qihang-nav-(\d{4})-(\d{2})-(\d{2})\.json$/.exec(entry.name);
+    const m = autoBackupMatch(entry.name);
     if (!m) continue;
     const t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
     if (now - t > days * 86400000) {
@@ -143,7 +149,7 @@ async function autoBackupCleanupDownloads(keepDays) {
     const file = String(item.filename || '').replace(/\\/g, '/');
     if (file.indexOf('/qihang-backup/') < 0) continue;
 
-    const m = /qihang-nav-(\d{4})-(\d{2})-(\d{2})\.json$/.exec(file);
+    const m = autoBackupMatch(file.slice(file.lastIndexOf('/') + 1));
     if (!m) continue;
 
     const t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
@@ -229,7 +235,9 @@ async function autoBackupPickDir() {
     return false;
   }
   try {
-    const handle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'qihang-backup' });
+    const handle = await window.showDirectoryPicker({
+      mode: 'readwrite', id: profileFilePrefix('qihang-backup').slice(0, -1)
+    });
     const perm = await handle.requestPermission({ mode: 'readwrite' });
     if (perm !== 'granted') {
       toast(i18n('settings.pickDirFail'));

@@ -1,5 +1,10 @@
 # 运行时数据（示例服务端首次启动会生成）
 server/data/
+server/.env*
+server/*.pem
+server/*.key
+server/*.conf
+server/*.htpasswd
 
 # Python 缓存
 __pycache__/
